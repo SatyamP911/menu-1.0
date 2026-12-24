@@ -35,7 +35,7 @@ public final class Scene {
         boolean dusk = (hour >= 5 && hour < 8) || (hour >= 17 && hour < 19);
         dark = night || dusk;
         xmas = LocalDate.now().getMonthValue() == 12;
-        light = night ? new float[]{0.35f, 0.42f, 0.65f} : dusk ? new float[]{0.8f, 0.62f, 0.6f} : new float[]{1, 1, 1};
+        light = night ? new float[]{0.5f, 0.57f, 0.8f} : dusk ? new float[]{0.8f, 0.62f, 0.6f} : new float[]{1, 1, 1};
         float yaw = (float) Math.sin(t / 6000.0) * 0.09f; // slow camera sway
         yawCos = (float) Math.cos(yaw); yawSin = (float) Math.sin(yaw);
         faces.clear();
@@ -52,7 +52,7 @@ public final class Scene {
 
         buildWorld();
         player(player, -0.3f, 0, 0.2f, 0.15f, false);
-        player(owner, 3.1f, 0, 1.0f, 0.9f, true);
+        player(owner, 3.2f, 0, 1.1f, 1.1f, true);
 
         faces.sort(Comparator.comparingInt(Face::layer).thenComparing(Face::depth, Comparator.reverseOrder()));
         for (Face f : faces) {
@@ -63,20 +63,20 @@ public final class Scene {
         }
 
         tag(g, font, playerName, -0.3f, 2.4f, 0.2f);
-        tag(g, font, "SatyamGamer911", 3.1f, 1.9f, 1.0f);
+        tag(g, font, "SatyamGamer911", 3.2f, 1.8f, 1.1f);
         particles(g);
     }
 
     private void buildWorld() {
         Identifier ground = block(xmas ? "snow" : "grass_block_top");
         for (int x = -12; x < 12; x++) {
-            for (int z = -5; z < 10; z++) {
+            for (int z = -9; z < 15; z++) {
                 top(x, 0, z, x + 1, z + 1, ground, xmas ? 0xFFFFFF : 0x91BD59, 0);
             }
         }
-        int[][] trees = {{-9, 6, 5}, {-5, 8, 6}, {-1, 9, 4}, {7, 8, 5}, {9, 4, 4}};
+        int[][] trees = {{-8, 8, 5}, {-3, 12, 6}, {3, 12, 4}, {11, 9, 5}};
         for (int[] tr : trees) tree(tr[0], tr[1], tr[2], false);
-        tree(4, 4, 5, xmas); // the decorated one
+        tree(6, 5, 5, xmas); // the decorated one
 
         // Campfire: two crossed pairs of logs.
         for (float o : new float[]{-0.4f, 0.15f}) {
@@ -88,7 +88,7 @@ public final class Scene {
                 new float[]{FIRE_X - .5f, .3f, FIRE_Z}, block("campfire_fire"), 0, frame, 16, 16, 16, 128, 0xFFFFFFFF, 1);
 
         // Log seat behind the owner.
-        cube(3.0f, 0, 1.3f, 4.2f, 0.45f, 1.9f, block("oak_log"), 0xFFFFFF, false);
+        cube(2.7f, 0, 0.9f, 3.7f, 0.375f, 1.5f, block("oak_log"), 0xFFFFFF, false);
 
         if (xmas) {
             present(2.6f, 3.0f, 0.8f, "red_wool");
@@ -125,12 +125,15 @@ public final class Scene {
     /** A player model. One skin pixel is 1/16 of a block. */
     private void player(Identifier skin, float x, float y, float z, float turn, boolean sitting) {
         float breathe = (float) Math.sin(t / 700.0) * 0.15f;
-        float hip = sitting ? 8 : 12;
+        float hip = sitting ? 6 : 12;
         float[] at = {x, y, z, turn};
         if (sitting) {
-            // Legs stretched forward: the front of the leg now faces up.
-            part(skin, at, -4, hip - 4, -10, 4, 4, 12, 4, 20, 4, 36, true);
-            part(skin, at, 0, hip - 4, -10, 4, 4, 12, 20, 52, 4, 52, true);
+            for (int side = 0; side < 2; side++) {
+                int lx = side == 0 ? -4 : 0, u = side == 0 ? 0 : 16, v = side == 0 ? 16 : 48;
+                int ou = 0, ov = side == 0 ? 32 : 48;
+                part(skin, at, lx, 6, -8, 4, 4, 8, u, v, ou, ov, true);                  // thigh
+                part(skin, at, lx, 0, -10, 4, 8, 4, u, v + 4, ou, ov + 4, false);        // shin
+            }
         } else {
             part(skin, at, -4, 0, -2, 4, 12, 4, 0, 16, 0, 32, false);
             part(skin, at, 0, 0, -2, 4, 12, 4, 16, 48, 0, 48, false);
@@ -151,10 +154,10 @@ public final class Scene {
             float x0 = x - e, x1 = x + pw + e, y0 = y - e, y1 = y + ph + e, z0 = z - e, z1 = z + pd + e;
             if (lying) {
                 // pd is the leg length here; the texture is 4 wide, 12 long.
-                skinFace(skin, at, x0, y1, z1, x1, y1, z1, x0, y1, z0, a + 4, c + 4, 4, 12, pass);
+                skinFace(skin, at, x0, y1, z1, x1, y1, z1, x0, y1, z0, a + 4, c + 4, 4, pd, pass);
                 skinFace(skin, at, x0, y1, z0, x1, y1, z0, x0, y0, z0, a + 8, c, 4, 4, pass);
-                skinFace(skin, at, x0, y1, z1, x0, y1, z0, x0, y0, z1, a, c + 4, 4, 12, pass);
-                skinFace(skin, at, x1, y1, z0, x1, y1, z1, x1, y0, z0, a + 8, c + 4, 4, 12, pass);
+                skinFace(skin, at, x0, y1, z1, x0, y1, z0, x0, y0, z1, a, c + 4, pd, 4, pass);
+                skinFace(skin, at, x1, y1, z0, x1, y1, z1, x1, y0, z0, a + 8, c + 4, pd, 4, pass);
             } else {
                 skinFace(skin, at, x0, y1, z0, x1, y1, z0, x0, y0, z0, a + pd, c + pd, pw, ph, pass);
                 skinFace(skin, at, x1, y1, z1, x0, y1, z1, x1, y0, z1, a + 2 * pd + pw, c + pd, pw, ph, pass);
@@ -198,8 +201,8 @@ public final class Scene {
         float rx = x - 0.4f, rz = z - 1.5f, ry = y - 1;
         float qx = rx * yawCos + rz * yawSin, qz = -rx * yawSin + rz * yawCos;
         float cos = 0.972f, sin = 0.235f; // camera looks slightly down
-        float depth = -ry * sin + qz * cos + 11;
-        float f = h * 1.45f;
+        float depth = -ry * sin + qz * cos + 30;
+        float f = h * 3.95f;
         return new float[]{w * 0.55f + f * qx / depth, h * 0.57f - f * (ry * cos + qz * sin) / depth, depth};
     }
 
@@ -208,7 +211,9 @@ public final class Scene {
                       int tw, int th, int color, int layer) {
         float[] p = project(a[0], a[1], a[2]), q = project(b[0], b[1], b[2]), r = project(c[0], c[1], c[2]);
         if (p[2] < 2 || q[2] < 2 || r[2] < 2) return;
-        float ux = q[0] - p[0], uy = q[1] - p[1], vx = r[0] - p[0], vy = r[1] - p[1];
+        float[] d = project(b[0] + c[0] - a[0], b[1] + c[1] - a[1], b[2] + c[2] - a[2]);
+        float ux = (q[0] - p[0] + d[0] - r[0]) / 2, uy = (q[1] - p[1] + d[1] - r[1]) / 2;
+        float vx = (r[0] - p[0] + d[0] - q[0]) / 2, vy = (r[1] - p[1] + d[1] - q[1]) / 2;
         if (ux * vy - uy * vx <= 0) return; // facing away
 
         // Light by time of day, plus a flickering warm glow near the fire.
@@ -223,8 +228,12 @@ public final class Scene {
             int blue = (int) ((color & 255) * Math.min(1, light[2] + warm * 0.15f));
             lit = 0xFF000000 | red << 16 | green << 8 | blue;
         }
-        // Maps a 16x16 square onto the face, very slightly oversized to hide seams.
-        Matrix3x2f m = new Matrix3x2f(ux / 15.9f, uy / 15.9f, vx / 15.9f, vy / 15.9f, p[0], p[1]);
+        float su = 1 + 1.2f / Math.max(1, (float) Math.hypot(ux, uy));
+        float sv = 1 + 1.2f / Math.max(1, (float) Math.hypot(vx, vy));
+        float ax = ux * su, ay = uy * su, bx = vx * sv, by = vy * sv;
+        float ox = (p[0] + q[0] + r[0] + d[0]) / 4 - (ax + bx) / 2;
+        float oy = (p[1] + q[1] + r[1] + d[1]) / 4 - (ay + by) / 2;
+        Matrix3x2f m = new Matrix3x2f(ax / 16, ay / 16, bx / 16, by / 16, ox, oy);
         faces.add(new Face(m, tex, u, v, rw, rh, tw, th, lit, layer, (q[2] + r[2]) / 2));
     }
 

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "clashermenu",
+  "version": "${version}",
+  "name": "Clasher Network Menu",
+  "description": "Custom home screen for Clasher Network.",
+  "environment": "client",
+  "entrypoints": { "client": ["net.clasher.menu.ClasherMenu"] },
+  "depends": { "fabricloader": ">=0.18.0", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
+}

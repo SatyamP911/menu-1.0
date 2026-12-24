@@ -6,7 +6,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 
 public class ClasherMenu implements ClientModInitializer {
     /** Put your server address here. */
-    public static final String SERVER_IP = "play.example.net";
+    public static final String SERVER_IP = "play.clashernetwork.fun";
 
     @Override
     public void onInitializeClient() {

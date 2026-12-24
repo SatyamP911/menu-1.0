@@ -1,6 +1,8 @@
 package net.clasher.menu;
 
+import com.mojang.realmsclient.RealmsMainScreen;
 import java.util.function.Supplier;
+import net.clasher.menu.mixin.SkinWidgetAccessor;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.PlayerSkinWidget;
@@ -21,8 +23,6 @@ public class HomeScreen extends Screen {
     private static final Identifier OWNER = Identifier.fromNamespaceAndPath("clasher", "textures/gui/owner_skin.png");
 
     private static final Identifier PHOTO = Identifier.fromNamespaceAndPath("clasher", "textures/gui/background.png");
-    private final java.util.List<Button> menu = new java.util.ArrayList<>();
-    private final float[] slide = new float[5];
     private final Scene scene = new Scene();
     private Supplier<PlayerSkin> playerSkin;
 
@@ -34,28 +34,32 @@ public class HomeScreen extends Screen {
     protected void init() {
         playerSkin = minecraft.getSkinManager().createLookup(minecraft.getGameProfile(), false);
 
-        menu.clear();
-        int w = Math.min(140, width / 4);
-        int y = height / 2 - 60;
-        addButton(Component.literal("Join Clasher"), y, w, this::joinServer);
-        addButton(Component.translatable("menu.singleplayer"), y + 26, w,
+        // Vanilla-style buttons, stacked on the left.
+        int w = Math.min(160, width / 3);
+        int y = height / 2 - 58;
+        addButton(Component.literal("Clasher Network"), 16, y, w, this::joinServer);
+        addButton(Component.translatable("menu.singleplayer"), 16, y + 24, w,
                 () -> minecraft.setScreen(new SelectWorldScreen(this)));
-        addButton(Component.translatable("menu.multiplayer"), y + 52, w,
+        addButton(Component.translatable("menu.multiplayer"), 16, y + 48, w,
                 () -> minecraft.setScreen(new JoinMultiplayerScreen(this)));
-        addButton(Component.translatable("menu.options"), y + 78, w,
+        addButton(Component.translatable("menu.online"), 16, y + 72, w,
+                () -> minecraft.setScreen(new RealmsMainScreen(this)));
+        int half = (w - 4) / 2;
+        addButton(Component.translatable("menu.options"), 16, y + 108, half,
                 () -> minecraft.setScreen(new OptionsScreen(this, minecraft.options)));
-        addButton(Component.translatable("menu.quit"), y + 104, w, minecraft::stop);
+        addButton(Component.translatable("menu.quit"), 16 + w - half, y + 108, half, minecraft::stop);
 
         if (hasPhoto()) {
             int h = height * 2 / 5;
             PlayerSkinWidget model = new PlayerSkinWidget(h * 2 / 3, h, minecraft.getEntityModels(), playerSkin);
             model.setPosition(width * 46 / 100 - h / 3, height * 93 / 100 - h);
+            faceForward(model);
             addRenderableWidget(model);
         }
     }
 
-    private void addButton(Component label, int y, int w, Runnable action) {
-        menu.add(addWidget(Button.builder(label, b -> action.run()).bounds(16, y, w, 22).build()));
+    private void addButton(Component label, int x, int y, int w, Runnable action) {
+        addRenderableWidget(Button.builder(label, b -> action.run()).bounds(x, y, w, 20).build());
     }
 
     private void joinServer() {
@@ -63,25 +67,6 @@ public class HomeScreen extends Screen {
             ServerData data = new ServerData("Clasher Network", ClasherMenu.SERVER_IP, ServerData.Type.OTHER);
             ConnectScreen.startConnecting(this, minecraft, ServerAddress.parseString(data.ip), data, false, null);
         }));
-    }
-
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        super.render(g, mouseX, mouseY, delta);
-        for (int i = 0; i < menu.size(); i++) {
-            Button b = menu.get(i);
-            boolean hover = b.isMouseOver(mouseX, mouseY) || b.isFocused();
-            slide[i] += ((hover ? 1 : 0) - slide[i]) * Math.min(1, delta * 0.5f);
-            int x = b.getX() + (int) (slide[i] * 6), y = b.getY(), r = x + b.getWidth(), bottom = y + b.getHeight();
-            int fill = i == 0 ? (hover ? 0xF02FA04A : 0xD0237A39) : (hover ? 0xE02A3140 : 0xA80C0F16);
-            g.fill(x + 2, y + 2, r + 2, bottom + 2, 0x55000000);       // shadow
-            g.fill(x + 1, y, r - 1, bottom, fill);                     // body with cut corners
-            g.fill(x, y + 1, x + 1, bottom - 1, fill);
-            g.fill(r - 1, y + 1, r, bottom - 1, fill);
-            g.fill(x + 1, y, r - 1, y + 1, 0x40FFFFFF);                // top shine
-            g.fill(x, y + 1, x + 2 + (int) (slide[i] * 2), bottom - 1, 0xFFFFC94D);
-            g.drawCenteredString(font, b.getMessage(), (x + r) / 2, y + 7, hover ? 0xFFFFE9A8 : 0xFFFFFFFF);
-        }
     }
 
     @Override
@@ -97,6 +82,13 @@ public class HomeScreen extends Screen {
         }
         drawLogo(g);
         g.drawString(font, "Copyright Mojang AB. Do not distribute!", 4, height - 10, 0xFFFFFFFF);
+    }
+
+    /** Looks straight at the camera and ignores mouse dragging. */
+    static void faceForward(PlayerSkinWidget model) {
+        ((SkinWidgetAccessor) model).clasher$setRotationX(0);
+        ((SkinWidgetAccessor) model).clasher$setRotationY(0);
+        model.active = false;
     }
 
     private boolean hasPhoto() {

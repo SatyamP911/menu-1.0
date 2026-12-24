@@ -75,6 +75,7 @@ public class HomeScreen extends Screen {
         Identifier owner = minecraft.getResourceManager().getResource(OWNER).isPresent() ? OWNER : mine;
         if (hasPhoto()) {
             drawPhoto(g);
+            drawShadow(g, width * 46 / 100, height * 912 / 1000, height / 14);
             g.drawCenteredString(font, minecraft.getUser().getName(), width * 46 / 100,
                     height * 93 / 100 - height * 2 / 5 - 10, 0xFFFFFFFF);
         } else {
@@ -84,10 +85,10 @@ public class HomeScreen extends Screen {
         g.drawString(font, "Copyright Mojang AB. Do not distribute!", 4, height - 10, 0xFFFFFFFF);
     }
 
-    /** Looks straight at the camera and ignores mouse dragging. */
+    /** Holds a slight fixed turn for depth and ignores mouse dragging. */
     static void faceForward(PlayerSkinWidget model) {
-        ((SkinWidgetAccessor) model).clasher$setRotationX(0);
-        ((SkinWidgetAccessor) model).clasher$setRotationY(0);
+        ((SkinWidgetAccessor) model).clasher$setRotationX(-4);
+        ((SkinWidgetAccessor) model).clasher$setRotationY(18);
         model.active = false;
     }
 
@@ -122,6 +123,17 @@ public class HomeScreen extends Screen {
             g.fill(lx - r / 2, ly - r / 2, lx + r / 2, ly + r / 2, alpha << 24 | 0xFFF4C8);
         }
         g.pose().popMatrix();
+    }
+
+    /** Soft oval on the floor, built from stacked see-through rows. */
+    private void drawShadow(GuiGraphics g, int cx, int cy, int radius) {
+        for (int ring = 0; ring < 4; ring++) {
+            float rx = radius * (1f - ring * 0.18f), ry = rx * 0.24f;
+            for (int dy = (int) -ry; dy <= (int) ry; dy++) {
+                int half = (int) (rx * Math.sqrt(Math.max(0, 1 - dy * dy / (ry * ry))));
+                g.fill(cx - half, cy + dy, cx + half, cy + dy + 1, 0x24000000);
+            }
+        }
     }
 
     private void drawLogo(GuiGraphics g) {
